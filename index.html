@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1e40af">
+  <meta name="description" content="EvalúaCam 2.0: cree pruebas, imprima hojas de respuesta y corrija en segundos con la cámara.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="styles.css?v=6.0.0">
+  <title>EvalúaCam 2.0 · Corrección Rápida</title>
+</head>
+<body>
+  <!-- Pantalla de acceso institucional -->
+  <section id="authGate" class="auth-gate">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <img src="icon.svg" alt="EvalúaCam" width="56" height="56">
+      </div>
+      <span class="version-pill">Versión 2.0 · Beta paralela</span>
+      <h1>EvalúaCam</h1>
+      <p class="auth-subtitle">Acceso institucional NSM Quilpué</p>
+      <div id="googleSignInButton" class="google-signin-host" aria-label="Ingresar con Google"></div>
+      <button id="retryGoogleBtn" class="btn secondary full-width" type="button" hidden>Reintentar acceso con Google</button>
+      <p class="auth-help">Ingrese con su correo <strong>@nsmquilpue.cl</strong>. Sus pruebas y notas se sincronizan automáticamente con Google Drive.</p>
+      <p id="authMessage" class="auth-message" role="status"></p>
+    </div>
+  </section>
+
+  <!-- Banner no destructivo de renovación de sesión -->
+  <div id="sessionRenewBanner" class="session-banner" hidden>
+    <span>Su sesión de Google venció. Sus datos locales están seguros.</span>
+    <button id="renewSessionBtn" class="btn primary compact" type="button">Renovar acceso</button>
+  </div>
+
+  <div class="app-shell">
+    <div id="menuBackdrop" class="menu-backdrop"></div>
+
+    <!-- Barra lateral (escritorio y tablet) -->
+    <aside class="sidebar" aria-label="Navegación principal">
+      <div class="brand">
+        <img src="icon.svg" alt="" class="brand-icon" width="40" height="40">
+        <div>
+          <strong>EvalúaCam 2.0</strong>
+          <span>Corrección rápida</span>
+        </div>
+      </div>
+
+      <nav id="nav" class="nav-list">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-ico" aria-hidden="true">🏠</span>
+          <span>Inicio</span>
+        </button>
+        <button class="nav-item" data-view="exam">
+          <span class="nav-step" aria-hidden="true">1</span>
+          <span>Pruebas y clave</span>
+        </button>
+        <button class="nav-item" data-view="sheet">
+          <span class="nav-step" aria-hidden="true">2</span>
+          <span>Imprimir hojas</span>
+        </button>
+        <button class="nav-item" data-view="scan">
+          <span class="nav-step" aria-hidden="true">3</span>
+          <span>Corregir con cámara</span>
+        </button>
+        <button class="nav-item" data-view="results">
+          <span class="nav-step" aria-hidden="true">4</span>
+          <span>Notas y resultados</span>
+        </button>
+        <div class="nav-divider"></div>
+        <button class="nav-item" data-view="courses">
+          <span class="nav-ico" aria-hidden="true">📚</span>
+          <span>Mis cursos</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <span class="nav-ico" aria-hidden="true">⚙️</span>
+          <span>Ajustes</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sync-pill" id="sidebarSyncPill">
+          <i class="sync-dot"></i>
+          <span id="sidebarSyncText">Conectado</span>
+        </div>
+        <div class="sidebar-user">
+          <strong id="currentUserName">Docente</strong>
+          <span id="currentUserRole">Cuenta institucional</span>
+          <button id="logoutBtn" class="btn ghost compact full-width" type="button">Cerrar sesión</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Contenido principal -->
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuBtn" class="icon-btn menu-btn" type="button" aria-label="Abrir menú" aria-expanded="false">☰</button>
+          <div>
+            <h1 id="viewTitle">Inicio</h1>
+            <p id="viewSubtitle">Siga los 4 pasos simples para evaluar a su curso.</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span id="topbarAccount" class="account-chip">Cuenta institucional</span>
+          <button id="installBtn" class="btn secondary compact hidden" type="button">Instalar app</button>
+        </div>
+      </header>
+
+      <!-- VISTA 0: INICIO GUIADO -->
+      <section id="dashboard" class="view active">
+        <div class="welcome-banner card">
+          <div class="welcome-text">
+            <span class="eyebrow">FLUJO SIMPLE EN 4 PASOS</span>
+            <h2>Corrija sus pruebas de alternativas en segundos</h2>
+            <p>Cree su evaluación, imprima las hojas de respuesta y apunte con la cámara del celular. La aplicación corrige y calcula las notas automáticamente.</p>
+          </div>
+          <div class="welcome-cta">
+            <button class="btn primary lg" data-go="scan" type="button">📷 Corregir ahora</button>
+            <button class="btn secondary lg" data-go="exam" type="button">＋ Nueva prueba</button>
+          </div>
+        </div>
+
+        <div class="workflow-grid" aria-label="Pasos recomendados">
+          <button class="workflow-card" data-go="exam" type="button">
+            <span class="step-badge">Paso 1</span>
+            <h3>Crear prueba y clave</h3>
+            <p>Indique el curso, cantidad de preguntas y marque las respuestas correctas.</p>
+            <span class="card-link">Ir al paso 1 →</span>
+          </button>
+          <button class="workflow-card" data-go="sheet" type="button">
+            <span class="step-badge">Paso 2</span>
+            <h3>Imprimir hojas</h3>
+            <p>Descargue o imprima 1, 2, 3 o 4 hojas de respuesta por página Carta.</p>
+            <span class="card-link">Ir al paso 2 →</span>
+          </button>
+          <button class="workflow-card highlight" data-go="scan" type="button">
+            <span class="step-badge">Paso 3</span>
+            <h3>Escanear y corregir</h3>
+            <p>Apunte la cámara a cada hoja. La lectura es automática y ultra rápida.</p>
+            <span class="card-link">Abrir escáner →</span>
+          </button>
+          <button class="workflow-card" data-go="results" type="button">
+            <span class="step-badge">Paso 4</span>
+            <h3>Ver notas y exportar</h3>
+            <p>Revise calificaciones, imprima retroalimentación o descargue planilla Excel.</p>
+            <span class="card-link">Ver resultados →</span>
+          </button>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat card">
+            <span>Pruebas creadas</span>
+            <strong id="statExams">0</strong>
+          </article>
+          <article class="stat card">
+            <span>Hojas corregidas</span>
+            <strong id="statScans">0</strong>
+          </article>
+          <article class="stat card">
+            <span>Logro promedio</span>
+            <strong id="statAverage">—</strong>
+          </article>
+          <article class="stat card">
+            <span>Última prueba</span>
+            <strong id="statLast" class="stat-text">—</strong>
+          </article>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h3>Mis cursos y evaluaciones</h3>
+              <p>Toque cualquier prueba para imprimir hojas, escanear o ver sus notas.</p>
+            </div>
+            <button class="btn secondary compact" data-go="courses" type="button">Administrar cursos</button>
+          </div>
+          <div id="dashboardCourses" class="dashboard-course-list"></div>
+        </div>
+      </section>
+
+      <!-- VISTA 1: CREAR PRUEBA Y CLAVE -->
+      <section id="exam" class="view">
+        <div class="step-header-bar">
+          <span class="step-badge">Paso 1 de 4</span>
+          <p>Complete los datos básicos y marque las alternativas correctas.</p>
+        </div>
+
+        <div class="two-col exam-layout">
+          <div class="card form-card">
+            <h2>Datos de la evaluación</h2>
+
+            <div class="field-group">
+              <label for="examCourseSelect">Curso</label>
+              <div class="inline-field">
+                <select id="examCourseSelect"></select>
+                <button id="quickAddCourseBtn" class="btn secondary compact" type="button" title="Crear un curso nuevo">+ Curso</button>
+              </div>
+              <div id="quickCourseBox" class="quick-course-box hidden">
+                <input id="quickCourseName" type="text" placeholder="Ej.: 6° Básico A">
+                <button id="quickCourseSaveBtn" class="btn primary compact" type="button">Crear</button>
+                <button id="quickCourseCancelBtn" class="btn ghost compact" type="button">✕</button>
+              </div>
+            </div>
+
+            <label class="field">
+              <span>Nombre de la prueba</span>
+              <input id="examName" type="text" placeholder="Ej.: Matemática Unidad 2">
+            </label>
+
+            <div class="row-2">
+              <label class="field">
+                <span>Asignatura (opcional)</span>
+                <input id="examSubject" type="text" placeholder="Ej.: Matemática">
+              </label>
+              <label class="field">
+                <span>Versión</span>
+                <select id="examVersion">
+                  <option value="A">Versión A</option>
+                  <option value="B">Versión B</option>
+                  <option value="C">Versión C</option>
+                  <option value="D">Versión D</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="row-2">
+              <label class="field">
+                <span>Cantidad de preguntas</span>
+                <select id="questionCount"></select>
+              </label>
+              <label class="field">
+                <span>Alternativas</span>
+                <select id="optionCount">
+                  <option value="4" selected>4 (A – D)</option>
+                  <option value="5">5 (A – E)</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="row-2">
+              <label class="field">
+                <span>Exigencia para nota 4,0 (%)</span>
+                <input id="passThreshold" type="number" min="1" max="100" value="60">
+              </label>
+              <label class="field">
+                <span>Identificación del alumno</span>
+                <select id="studentIdMode">
+                  <option value="name" selected>Nombre escrito</option>
+                  <option value="code">Código</option>
+                  <option value="both">Nombre y código</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="form-footer-actions">
+              <button id="saveExamBtn" class="btn primary lg full-width" type="button">Guardar prueba y pasar a imprimir →</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <h2>Clave de respuestas correctas</h2>
+                <p id="keyProgressText">Marque una alternativa por cada pregunta.</p>
+              </div>
+              <button id="clearKeyBtn" class="btn ghost compact" type="button">Limpiar clave</button>
+            </div>
+            <div id="answerKey" class="answer-key"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 2: IMPRIMIR HOJAS DE RESPUESTA -->
+      <section id="sheet" class="view">
+        <div class="step-header-bar no-print">
+          <span class="step-badge">Paso 2 de 4</span>
+          <p>Elija cuántas hojas desea por página Carta e imprima al 100% (tamaño real).</p>
+        </div>
+
+        <div class="card toolbar-card no-print">
+          <div class="sheet-toolbar-grid">
+            <label class="field">
+              <span>Evaluación a imprimir</span>
+              <select id="sheetExamSelect" aria-label="Seleccionar evaluación"></select>
+            </label>
+            <label class="field">
+              <span>Hojas por página Carta</span>
+              <select id="copiesPerPage">
+                <option value="1">1 por hoja · Grande (máxima comodidad)</option>
+                <option value="2">2 por hoja · Horizontal</option>
+                <option value="3" selected>3 por hoja · Recomendado (ahorra papel)</option>
+                <option value="4">4 por hoja · Económico (hasta 20 preg.)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="sheet-cta-row">
+            <button id="printSheetBtn" class="btn primary lg" type="button">🖨️ Imprimir hojas</button>
+            <button id="downloadSheetImageBtn" class="btn secondary lg" type="button">⬇ Descargar imagen PNG</button>
+            <button class="btn ghost" data-go="scan" type="button">Ir al Paso 3: Escanear →</button>
+          </div>
+
+          <details class="advanced-box" id="printAdvancedDetails">
+            <summary>Ajustes avanzados de impresión (opcional)</summary>
+            <div class="advanced-inner">
+              <div class="row-2">
+                <label class="field">
+                  <span>Tipo de impresora</span>
+                  <select id="printPreset">
+                    <option value="auto" selected>Automático (recomendado)</option>
+                    <option value="laser">Impresora láser</option>
+                    <option value="ink">Impresora de tinta</option>
+                    <option value="copy">Fotocopiadora</option>
+                    <option value="max">Máximo contraste OMR</option>
+                    <option value="custom">Personalizado</option>
+                  </select>
+                </label>
+                <div class="field" style="justify-content:flex-end;">
+                  <button id="autoOptimizeBtn" class="btn secondary compact" type="button">Restaurar óptimo</button>
+                </div>
+              </div>
+              <div class="optimizer-grid">
+                <label>Intensidad de negros <output id="blackLevelOut">125%</output><input id="blackLevel" type="range" min="70" max="140" value="125"></label>
+                <label>Contraste <output id="contrastOut">130%</output><input id="contrast" type="range" min="80" max="160" value="130"></label>
+                <label>Nitidez <output id="sharpnessOut">125%</output><input id="sharpness" type="range" min="0" max="200" value="125"></label>
+                <label>Grosor de círculos <output id="bubbleStrokeOut">145%</output><input id="bubbleStroke" type="range" min="80" max="180" value="145"></label>
+                <label>Tamaño de círculos <output id="bubbleSizeOut">124%</output><input id="bubbleSize" type="range" min="85" max="135" value="124"></label>
+                <label>Oscuridad marcadores <output id="markerDarknessOut">145%</output><input id="markerDarkness" type="range" min="90" max="160" value="145"></label>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div id="sheetLayoutNotice" class="info-banner no-print">Vista previa exacta de la página que se imprimirá.</div>
+        <div id="sheetCanvasPreview" class="sheet-canvas-preview no-print"></div>
+        <div id="printPages" class="print-pages" aria-hidden="true"></div>
+      </section>
+
+      <!-- VISTA 3: CORREGIR CON CÁMARA -->
+      <section id="scan" class="view">
+        <div class="step-header-bar">
+          <span class="step-badge">Paso 3 de 4</span>
+          <p>Elija la prueba, abra la cámara y muestre la hoja completa. No necesita encuadrarla perfecto.</p>
+        </div>
+
+        <div class="scan-layout">
+          <div class="card scan-card">
+            <div class="scan-top-select">
+              <label class="field">
+                <span>Evaluación a corregir</span>
+                <select id="scanExamSelect"></select>
+              </label>
+            </div>
+
+            <div class="camera-stage" id="cameraStage">
+              <video id="video" playsinline autoplay muted></video>
+              <canvas id="captureCanvas"></canvas>
+              <canvas id="scanOverlay" class="scan-overlay" aria-hidden="true"></canvas>
+
+              <div class="scan-live-toolbar" aria-hidden="true">
+                <button id="exitCameraBtn" class="scan-exit-btn" type="button" aria-label="Cerrar cámara">✕ Salir</button>
+                <div class="scan-live-title">
+                  <strong id="scanLiveExamName">Escáner Rápido</strong>
+                  <span id="scanLiveCounter">0 hojas en esta sesión</span>
+                </div>
+                <div class="scan-live-pill" id="scanLivePill">
+                  <i></i><span>Listo</span>
+                </div>
+              </div>
+
+              <div class="scan-hud-bottom" aria-hidden="true">
+                <div id="scanGuidePill" class="scan-guide-pill scan-searching">
+                  <span id="scanGuideLabel">Muestre la hoja completa con buena luz</span>
+                </div>
+                <button id="liveManualCaptureBtn" class="scan-shutter-btn" type="button" aria-label="Capturar ahora">
+                  <span></span>
+                </button>
+              </div>
+
+              <div id="cameraPlaceholder" class="camera-placeholder">
+                <div class="placeholder-icon">📷</div>
+                <h3>Escáner rápido listo</h3>
+                <p>Apunte a la hoja desde cualquier ángulo natural. Se detecta y corrige automáticamente en menos de medio segundo.</p>
+                <button id="startCameraHeroBtn" class="btn primary lg" type="button">Abrir cámara ahora</button>
+              </div>
+            </div>
+
+            <div class="camera-controls">
+              <button id="startCameraBtn" class="btn primary lg" type="button">📷 Abrir cámara</button>
+              <button id="captureBtn" class="btn secondary lg" type="button" disabled>Capturar manual</button>
+              <label class="btn secondary lg upload-btn">
+                🖼 Subir foto
+                <input id="imageUpload" type="file" accept="image/*" capture="environment">
+              </label>
+            </div>
+
+            <div class="scan-quick-options">
+              <label class="toggle-chip">
+                <input id="batchScanMode" type="checkbox" checked>
+                <span><strong>Modo continuo:</strong> guarda y sigue con la siguiente hoja</span>
+              </label>
+              <label class="toggle-chip">
+                <input id="autoCaptureScan" type="checkbox" checked>
+                <span><strong>Captura automática</strong> al detectar la hoja</span>
+              </label>
+            </div>
+
+            <details class="advanced-box">
+              <summary>Opciones avanzadas del escáner</summary>
+              <div class="advanced-inner row-2">
+                <label class="field">
+                  <span>Formato impreso</span>
+                  <select id="scanTemplateCopies">
+                    <option value="0" selected>Automático (recomendado)</option>
+                    <option value="1">1 por Carta</option>
+                    <option value="2">2 por Carta</option>
+                    <option value="3">3 por Carta</option>
+                    <option value="4">4 por Carta</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Sensibilidad de marca</span>
+                  <select id="scanSensitivity">
+                    <option value="low">Baja (lápiz muy oscuro)</option>
+                    <option value="normal" selected>Normal (recomendado)</option>
+                    <option value="high">Alta (lápiz suave)</option>
+                  </select>
+                </label>
+                <label class="toggle-chip">
+                  <input id="scanSoundEnabled" type="checkbox" checked>
+                  <span>Sonido al corregir una hoja</span>
+                </label>
+              </div>
+            </details>
+          </div>
+
+          <div class="card result-panel">
+            <div class="section-head">
+              <div>
+                <h2>Resultado de la hoja</h2>
+                <p>Revise la nota o ajuste cualquier respuesta dudosa.</p>
+              </div>
+            </div>
+            <div id="scanResult" class="empty-state">Aún no se ha escaneado ninguna hoja.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 4: RESULTADOS Y NOTAS -->
+      <section id="results" class="view">
+        <div class="step-header-bar no-print">
+          <span class="step-badge">Paso 4 de 4</span>
+          <p>Consulte las notas de su curso, imprima retroalimentaciones o exporte a Excel.</p>
+        </div>
+
+        <div class="card results-toolbar no-print">
+          <div class="result-filters">
+            <label class="field">
+              <span>Curso</span>
+              <select id="resultsCourseFilter"></select>
+            </label>
+            <label class="field">
+              <span>Evaluación</span>
+              <select id="resultsExamFilter"></select>
+            </label>
+          </div>
+          <div class="results-actions">
+            <label class="compact-select">
+              <span>Retroalimentación:</span>
+              <select id="feedbackPrintLayout">
+                <option value="1">1 por hoja</option>
+                <option value="2" selected>2 por hoja</option>
+              </select>
+            </label>
+            <button id="printFeedbackBtn" class="btn secondary" type="button">🖨️ Imprimir retroalimentación</button>
+            <button id="exportCsvBtn" class="btn primary" type="button">📊 Exportar Excel (CSV)</button>
+            <button id="clearResultsBtn" class="btn danger-ghost" type="button" data-admin-only hidden>Borrar todo</button>
+          </div>
+        </div>
+
+        <div id="resultsSummaryStrip" class="results-summary-strip no-print"></div>
+
+        <div class="results-view-tabs no-print" role="tablist" aria-label="Vista de resultados">
+          <button id="resultsListTab" class="results-tab active" role="tab" aria-selected="true" type="button">Lista de estudiantes</button>
+          <button id="resultsDetailTab" class="results-tab" role="tab" aria-selected="false" type="button">Detalle individual</button>
+        </div>
+
+        <div id="feedbackPrintPages" class="feedback-print-pages" aria-hidden="true"></div>
+
+        <div class="results-layout list-mode no-print" id="resultsLayout">
+          <div class="card results-list-pane" id="resultsListPane">
+            <div class="section-head">
+              <div>
+                <h2>Estudiantes evaluados</h2>
+                <p id="resultsContext">Seleccione un curso y una evaluación.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Estudiante</th>
+                    <th>Correctas</th>
+                    <th>Logro</th>
+                    <th>Nota</th>
+                    <th>Fecha</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="resultsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card answer-detail-card results-detail-pane" id="resultsDetailPane">
+            <button id="backToResultsList" class="btn ghost compact results-back-button" type="button">← Volver a la lista</button>
+            <div id="answerDetail" class="empty-state">Seleccione un estudiante de la lista para ver sus respuestas.</div>
+            <div id="questionAnalytics" class="question-analytics"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA: CURSOS -->
+      <section id="courses" class="view">
+        <div class="two-col">
+          <div class="card form-card">
+            <h2>Crear nuevo curso</h2>
+            <p class="muted">Organice sus pruebas y resultados por curso y año.</p>
+            <label class="field">
+              <span>Nombre del curso</span>
+              <input id="courseName" type="text" placeholder="Ej.: 6° Básico A">
+            </label>
+            <label class="field">
+              <span>Año escolar</span>
+              <input id="courseYear" type="number" min="2020" max="2100">
+            </label>
+            <button id="saveCourseBtn" class="btn primary lg full-width" type="button">Guardar curso</button>
+          </div>
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <h2>Mis cursos</h2>
+                <p>Toque una prueba para ir directo a sus resultados.</p>
+              </div>
+            </div>
+            <div id="coursesList" class="course-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA: AJUSTES -->
+      <section id="settings" class="view">
+        <div class="settings-grid">
+          <div class="card form-card">
+            <h2>Escala de calificación</h2>
+            <p class="muted">Configuración estándar de notas para el cálculo automático.</p>
+            <div class="row-3">
+              <label class="field">
+                <span>Nota mínima</span>
+                <input id="minGrade" type="number" min="1" max="7" step="0.1" value="1.0">
+              </label>
+              <label class="field">
+                <span>Nota máxima</span>
+                <input id="maxGrade" type="number" min="1" max="7" step="0.1" value="7.0">
+              </label>
+              <label class="field">
+                <span>Aprobación</span>
+                <input id="passGrade" type="number" min="1" max="7" step="0.1" value="4.0">
+              </label>
+            </div>
+            <div class="form-footer-actions">
+              <button id="saveSettingsBtn" class="btn primary" type="button">Guardar escala</button>
+            </div>
+          </div>
+
+          <div class="card form-card">
+            <h2>Sincronización con Google Drive</h2>
+            <p id="cloudStatus" class="cloud-status">Verificando conexión con Google…</p>
+            <div class="actions-row">
+              <button id="syncNowBtn" class="btn secondary" type="button">↻ Sincronizar ahora</button>
+              <button id="cloudTestBtn" class="btn ghost" type="button" data-admin-only hidden>Probar API</button>
+            </div>
+          </div>
+
+          <div class="card form-card" data-admin-only hidden>
+            <h2>Administración</h2>
+            <p class="muted">Dominio: <strong>@nsmquilpue.cl</strong> · Admin: <strong>c.cari@nsmquilpue.cl</strong></p>
+            <label class="field">
+              <span>URL API Apps Script</span>
+              <input id="cloudApiUrl" type="url" readonly>
+            </label>
+            <label class="field">
+              <span>PIN local para eliminar cursos</span>
+              <input id="adminDeletePin" type="password" value="1234" maxlength="8">
+            </label>
+            <button id="saveAdminPinBtn" class="btn secondary" type="button">Guardar PIN</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Barra inferior para celulares (acceso con una mano) -->
+    <nav class="mobile-tabbar" aria-label="Acceso rápido">
+      <button class="tab-item active" data-view="dashboard" type="button">
+        <span>🏠</span><small>Inicio</small>
+      </button>
+      <button class="tab-item" data-view="exam" type="button">
+        <span>📝</span><small>Pruebas</small>
+      </button>
+      <button class="tab-item" data-view="sheet" type="button">
+        <span>🖨️</span><small>Hojas</small>
+      </button>
+      <button class="tab-item tab-scan" data-view="scan" type="button">
+        <span>📷</span><small>Corregir</small>
+      </button>
+      <button class="tab-item" data-view="results" type="button">
+        <span>📊</span><small>Notas</small>
+      </button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="google-config.js?v=6.0.0"></script>
+  <script src="sheet-geometry.js?v=6.0.0"></script>
+  <script src="omr-core.js?v=6.0.0"></script>
+  <script src="auth.js?v=6.0.0"></script>
+  <script src="https://accounts.google.com/gsi/client?hl=es-419" async defer></script>
+  <script src="cloud-sync.js?v=6.0.0"></script>
+  <script src="result-images.js?v=6.0.0"></script>
+  <script src="app.js?v=6.0.0"></script>
+</body>
+</html>
