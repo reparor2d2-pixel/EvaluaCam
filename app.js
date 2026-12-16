@@ -594,7 +594,7 @@
   function initOmrWorker() {
     if (omrWorker || typeof Worker === 'undefined') return;
     try {
-      omrWorker = new Worker('./omr-worker.js?v=6.0.2');
+      omrWorker = new Worker('./omr-worker.js?v=6.0.3');
       omrWorker.onerror = () => { omrWorker = null; };
     } catch (_) {
       omrWorker = null;
@@ -787,8 +787,8 @@
     if (state.autoScanBusy) { scheduleAutoScan(70); return; }
 
     const probe = state.scanProbeCanvas || (state.scanProbeCanvas = document.createElement('canvas'));
-    // 640px en preview → ~2.5× más rápido que 960px, con precisión total para localizar marcadores
-    if (!drawVideoFrame(video, probe, 640)) { scheduleAutoScan(120); return; }
+    // 760px en preview: excelente precisión en las 6 esquinas manteniendo alta velocidad en Worker
+    if (!drawVideoFrame(video, probe, 760)) { scheduleAutoScan(120); return; }
 
     const pctx = probe.getContext('2d', { willReadFrequently: true });
     const img = pctx.getImageData(0, 0, probe.width, probe.height);

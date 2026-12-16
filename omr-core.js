@@ -123,10 +123,10 @@
         const bw = maxX - minX + 1;
         const bh = maxY - minY + 1;
         const boxArea = bw * bh;
-        if (boxArea < minArea || boxArea > maxArea || bw < 4 || bh < 4) continue;
+        if (boxArea < minArea || boxArea > maxArea || bw < 5 || bh < 5) continue;
         const ratio = bw / bh;
         const fill = count / boxArea;
-        if (ratio < 0.40 || ratio > 2.5 || fill < 0.40) continue;
+        if (ratio < 0.55 || ratio > 1.85 || fill < 0.50) continue;
 
         const pad = Math.max(2, Math.round(Math.max(bw, bh) * 0.7));
         const ox0 = Math.max(0, minX - pad);
@@ -230,20 +230,21 @@
   function findMiddleMarker(a, b, candidates, excluded) {
     const vx = b.x - a.x, vy = b.y - a.y;
     const len = Math.hypot(vx, vy), len2 = len * len;
-    const tol = Math.max(4, len * 0.068);
+    const tol = Math.max(3.5, len * 0.045);
     let best = null;
     for (const c of candidates) {
       if (excluded.has(c)) continue;
       const t = ((c.x - a.x) * vx + (c.y - a.y) * vy) / len2;
-      if (t < 0.22 || t > 0.78) continue;
+      // El marcador central siempre está cerca de la mitad exacta (~0.515)
+      if (t < 0.38 || t > 0.62) continue;
       const perp = Math.abs(vy * (c.x - a.x) - vx * (c.y - a.y)) / len;
       if (perp > tol) continue;
       const sizeRatio = Math.max(c.size, (a.size + b.size) / 2) / Math.max(1, Math.min(c.size, (a.size + b.size) / 2));
-      if (sizeRatio > 2.8) continue;
-      const score = clamp01(1 - perp / tol) * 0.38
-        + clamp01(1 - Math.abs(t - 0.5) / 0.28) * 0.27
-        + clamp01(1 - Math.abs(Math.log(sizeRatio)) / 0.95) * 0.18
-        + c.quality * 0.17;
+      if (sizeRatio > 1.85) continue;
+      const score = clamp01(1 - perp / tol) * 0.40
+        + clamp01(1 - Math.abs(t - 0.5) / 0.14) * 0.30
+        + clamp01(1 - Math.abs(Math.log(sizeRatio)) / 0.62) * 0.15
+        + c.quality * 0.15;
       if (!best || score > best.score) best = { point: c, t, perp, score };
     }
     return best;
@@ -423,12 +424,18 @@
         const bv = { x: (b1.x - b0.x) / lenB, y: (b1.y - b0.y) / lenB };
         const dot = Math.max(-1, Math.min(1, av.x * bv.x + av.y * bv.y));
         const angle = Math.acos(dot);
-        // Mayor tolerancia a perspectiva natural (hasta ~52 grados)
-        if (angle > 0.92) continue;
+        if (angle > 0.45) continue;
+
+        // Verificar también que el borde superior y el inferior sean aproximadamente paralelos (evita trapecios falsos con burbujas)
+        const tv = { x: (b0.x - a0.x) / Math.max(1, topW), y: (b0.y - a0.y) / Math.max(1, topW) };
+        const mv = { x: (b1.x - a1.x) / Math.max(1, bottomW), y: (b1.y - a1.y) / Math.max(1, bottomW) };
+        const tbDot = Math.max(-1, Math.min(1, tv.x * mv.x + tv.y * mv.y));
+        const tbAngle = Math.acos(tbDot);
+        if (tbAngle > 0.45) continue;
 
         const sideRatio = Math.max(lenA, lenB) / Math.max(1, Math.min(lenA, lenB));
         const widthRatio = Math.max(topW, bottomW) / Math.max(1, Math.min(topW, bottomW));
-        if (sideRatio > 2.6 || widthRatio > 3.0) continue;
+        if (sideRatio > 1.55 || widthRatio > 1.65) continue;
 
         const observedAspect = avgW / avgH;
         let bestFormat = null;
@@ -436,27 +443,28 @@
           const err = Math.abs(Math.log(observedAspect / option.aspect));
           if (!bestFormat || err < bestFormat.error) bestFormat = { ...option, error: err };
         }
-        if (!bestFormat || bestFormat.error > 1.25) continue;
+        if (!bestFormat || bestFormat.error > 0.72) continue;
 
         const midA = A.mid, midB = bm;
         const midCount = (midA ? 1 : 0) + (midB ? 1 : 0);
         const markerSet = [a0, a1, b0, b1, midA, midB].filter(Boolean);
         const sizes = markerSet.map(p => p.size);
         const allSizeRatio = Math.max(...sizes) / Math.max(1, Math.min(...sizes));
-        const sizeScore = Math.exp(-Math.abs(Math.log(allSizeRatio)) * 1.45);
+        if (allSizeRatio > 2.2) continue;
+        const sizeScore = Math.exp(-Math.abs(Math.log(allSizeRatio)) * 1.65);
         const markerBackground = markerSet.reduce((s, p) => s + (p.outerMean || 0), 0) / markerSet.length;
 
-        const coverageScore = clamp01((coverage - 0.020) / 0.38);
-        const angleScore = clamp01(1 - angle / 0.92);
-        const sideScore = clamp01(1 - Math.abs(Math.log(sideRatio)) / 0.95);
-        const widthScore = clamp01(1 - Math.abs(Math.log(widthRatio)) / 1.10);
-        const aspectScore = Math.exp(-bestFormat.error * 1.55);
+        const coverageScore = clamp01((coverage - 0.025) / 0.38);
+        const angleScore = clamp01(1 - Math.max(angle, tbAngle) / 0.45);
+        const sideScore = clamp01(1 - Math.abs(Math.log(sideRatio)) / 0.45);
+        const widthScore = clamp01(1 - Math.abs(Math.log(widthRatio)) / 0.50);
+        const aspectScore = Math.exp(-bestFormat.error * 1.9);
         const markerQuality = markerSet.reduce((s, p) => s + p.quality, 0) / (4 + midCount);
         const midScore = midCount / 2;
 
-        const geom = 0.24 * coverageScore + 0.11 * angleScore + 0.07 * sideScore
-          + 0.06 * widthScore + 0.13 * aspectScore + 0.13 * markerQuality
-          + 0.08 * midScore + 0.18 * sizeScore;
+        const geom = 0.20 * coverageScore + 0.14 * angleScore + 0.08 * sideScore
+          + 0.08 * widthScore + 0.14 * aspectScore + 0.12 * markerQuality
+          + 0.12 * midScore + 0.12 * sizeScore;
 
         patterns.push({
           a0, a1, am: midA, b0, b1, bm: midB,
@@ -469,9 +477,21 @@
     patterns.sort((a, b) => b.geom - a.geom);
     let best = null;
     for (const p of patterns.slice(0, 14)) {
+      const diag = Math.hypot(p.quad[0].x - p.quad[2].x, p.quad[0].y - p.quad[2].y);
       for (const mapping of orientationMappings(p, p.format.aspect, p.format.copies)) {
         const H = homographyLeastSquares(mapping.map(x => x.canonical), mapping.map(x => x.source));
         if (!H) continue;
+        // Verificar error de reproyección cuando hay 5 o 6 marcadores (descarta falsos positivos)
+        if (mapping.length >= 5) {
+          let maxErr = 0;
+          for (const pair of mapping) {
+            const proj = mapHomography(H, pair.canonical.x, pair.canonical.y);
+            if (!proj) { maxErr = Infinity; break; }
+            const err = Math.hypot(proj.x - pair.source.x, proj.y - pair.source.y);
+            if (err > maxErr) maxErr = err;
+          }
+          if (maxErr > Math.max(6, diag * 0.032)) continue;
+        }
         const orientation = orientationEvidence(gray, w, h, H, timingPattern, p.format.copies, sampleThresh);
         const confidence = clamp01(p.geom * 0.72 + orientation.evidence * 0.23 + (p.markerCount / 6) * 0.05);
         const score = confidence + orientation.raw * 0.65;
