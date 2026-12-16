@@ -1,16 +1,16 @@
-const CACHE = 'evaluacam-v6-0-3';
+const CACHE = 'evaluacam-v6-0-4';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=6.0.3',
-  './google-config.js?v=6.0.3',
-  './sheet-geometry.js?v=6.0.3',
-  './omr-core.js?v=6.0.3',
-  './omr-worker.js?v=6.0.3',
-  './auth.js?v=6.0.3',
-  './cloud-sync.js?v=6.0.3',
-  './result-images.js?v=6.0.3',
-  './app.js?v=6.0.3',
+  './styles.css?v=6.0.4',
+  './google-config.js?v=6.0.4',
+  './sheet-geometry.js?v=6.0.4',
+  './omr-core.js?v=6.0.4',
+  './omr-worker.js?v=6.0.4',
+  './auth.js?v=6.0.4',
+  './cloud-sync.js?v=6.0.4',
+  './result-images.js?v=6.0.4',
+  './app.js?v=6.0.4',
   './manifest.json',
   './icon.svg'
 ];

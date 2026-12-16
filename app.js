@@ -594,7 +594,7 @@
   function initOmrWorker() {
     if (omrWorker || typeof Worker === 'undefined') return;
     try {
-      omrWorker = new Worker('./omr-worker.js?v=6.0.3');
+      omrWorker = new Worker('./omr-worker.js?v=6.0.4');
       omrWorker.onerror = () => { omrWorker = null; };
     } catch (_) {
       omrWorker = null;
@@ -986,7 +986,7 @@
     oc.fillStyle = '#fff';
     oc.fillRect(0, 0, out.width, out.height);
     oc.drawImage(rectifiedCanvas, x, y, cropW, cropH, 0, 0, out.width, out.height);
-    try { return out.toDataURL('image/jpeg', 0.90); } catch (_) { return ''; }
+    try { return out.toDataURL('image/jpeg', 0.78); } catch (_) { return ''; }
   }
 
   function processImage(canvas, hint = null) {
@@ -1024,7 +1024,8 @@
     );
 
     try {
-      state.lastScanCaptureDataUrl = rectified.canvas.toDataURL('image/jpeg', 0.88);
+      // JPEG 0.72 reduce el tamaño ~55% manteniendo excelente nitidez para retroalimentación y Drive
+      state.lastScanCaptureDataUrl = rectified.canvas.toDataURL('image/jpeg', 0.72);
       state.lastStudentNameCropDataUrl = cropStudentNameRegion(rectified.canvas, exam, rectified.copies);
     } catch (_) {
       state.lastScanCaptureDataUrl = '';
@@ -1186,6 +1187,57 @@
     return Math.max(0, Math.min(100, Math.round(((gap / Math.max(10, best * 0.32)) * 0.62 + (relative / 32) * 0.38) * 100)));
   }
 
+  // Cola en segundo plano para subir capturas a Google Drive sin frenar el escáner
+  const uploadQueue = [];
+  let uploadWorkerActive = false;
+
+  function updateScanLiveCounter() {
+    const el = $('#scanLiveCounter');
+    if (!el) return;
+    const pendingUploads = uploadQueue.length + (uploadWorkerActive ? 1 : 0);
+    el.textContent = pendingUploads > 0
+      ? `${state.scanSessionCount} hoja(s) · subiendo ${pendingUploads} a Drive…`
+      : `${state.scanSessionCount} hoja(s) en esta sesión`;
+  }
+
+  async function processUploadQueue() {
+    if (uploadWorkerActive || !uploadQueue.length) return;
+    uploadWorkerActive = true;
+    updateScanLiveCounter();
+    while (uploadQueue.length) {
+      const job = uploadQueue.shift();
+      const { saved, captureDataUrl, nameImageDataUrl } = job;
+      try {
+        const remote = await window.EvaluaCamCloud?.saveResult?.(saved, captureDataUrl, nameImageDataUrl);
+        if (remote?.ok) {
+          saved.captureUrl = remote.captureUrl || '';
+          saved.captureId = remote.captureId || '';
+          saved.nameImageUrl = remote.nameImageUrl || '';
+          saved.nameImageId = remote.nameImageId || '';
+          saved.cloudStatus = 'saved';
+          window.EvaluaCamResultImages?.remember?.(saved.id, nameImageDataUrl);
+          saved.nameImageDataUrl = '';
+          saveLocalOnly();
+        } else if (window.EvaluaCamCloud?.isConfigured?.()) {
+          saved.cloudStatus = 'pending';
+          saveLocalOnly();
+        }
+      } catch (_) {
+        saved.cloudStatus = 'pending';
+        saveLocalOnly();
+      }
+      updateScanLiveCounter();
+    }
+    uploadWorkerActive = false;
+    updateScanLiveCounter();
+  }
+
+  function enqueueCloudResultUpload(saved, captureDataUrl, nameImageDataUrl) {
+    if (!window.EvaluaCamCloud?.isConfigured?.()) return;
+    uploadQueue.push({ saved, captureDataUrl, nameImageDataUrl });
+    processUploadQueue();
+  }
+
   function showScanResult(e, answers, markerCount = 6) {
     const reviewed = [...answers];
     const diagnostics = state.lastReadDiagnostics?.scores || [];
@@ -1253,37 +1305,22 @@
         cloudStatus: 'saving'
       };
 
+      const captureDataUrl = state.lastScanCaptureDataUrl || '';
+      const nameImageDataUrl = state.lastStudentNameCropDataUrl || '';
+      state.lastScanCaptureDataUrl = '';
+      state.lastStudentNameCropDataUrl = '';
+
       state.results.unshift(saved);
       state.selectedResultId = saved.id;
       state.scanSessionCount++;
-      if ($('#scanLiveCounter')) $('#scanLiveCounter').textContent = `${state.scanSessionCount} hoja(s) en esta sesión`;
       window.EvaluaCamResultImages?.remember?.(saved.id, saved.nameImageDataUrl);
-      save();
+      saveLocalOnly();
       renderStats();
-      toast(`Nota ${saved.grade} (${saved.correct}/${saved.total}) guardada.`);
+      toast(`✓ Nota ${saved.grade} (${saved.correct}/${saved.total}) guardada.`);
 
-      try {
-        const remote = await window.EvaluaCamCloud?.saveResult?.(saved, state.lastScanCaptureDataUrl || '', state.lastStudentNameCropDataUrl || '');
-        if (remote?.ok) {
-          saved.captureUrl = remote.captureUrl || '';
-          saved.captureId = remote.captureId || '';
-          saved.nameImageUrl = remote.nameImageUrl || '';
-          saved.nameImageId = remote.nameImageId || '';
-          saved.cloudStatus = 'saved';
-          window.EvaluaCamResultImages?.remember?.(saved.id, saved.nameImageDataUrl);
-          saved.nameImageDataUrl = '';
-          save();
-        } else if (window.EvaluaCamCloud?.isConfigured?.()) {
-          saved.cloudStatus = 'pending';
-          save();
-        }
-      } catch (_) {
-        saved.cloudStatus = 'pending';
-        save();
-      }
-
-      state.lastScanCaptureDataUrl = '';
-      state.lastStudentNameCropDataUrl = '';
+      // Subida en segundo plano a Google Drive: la cámara queda libre de inmediato
+      enqueueCloudResultUpload(saved, captureDataUrl, nameImageDataUrl);
+      updateScanLiveCounter();
 
       if (continueScanning) {
         result.className = 'empty-state';
@@ -1295,9 +1332,9 @@
           state.autoScanBusy = false;
           state.autoScanLocked = true;
           setScanGuide('ready', `✓ Nota ${saved.grade} guardada · retire la hoja`);
-          scheduleAutoScan(80);
+          scheduleAutoScan(70);
         } else {
-          setTimeout(() => startCamera(), 250);
+          setTimeout(() => startCamera(), 200);
         }
       } else {
         state.scanPaused = false;
@@ -1399,12 +1436,11 @@
         }
       };
 
-      // Autoguardado inmediato SOLO cuando no hubo ninguna duda inicial y el docente está en modo continuo con cámara en vivo
-      if (batchScanEnabled() && state.stream && needsManual.size === 0 && overallConfidence >= 74 && !autoSaveScheduled) {
+      // En modo continuo con cámara activa: si no hay dudas, guarda al instante en segundo plano; si hay dudas, sale a pantalla de revisión
+      if (batchScanEnabled() && state.stream && needsManual.size === 0 && !autoSaveScheduled) {
         autoSaveScheduled = true;
-        setTimeout(() => saveResult(true), 320);
-      } else if (pending.length > 0 && state.stream) {
-        // Si hay dudas que el docente debe tocar en pantalla, salimos de cámara completa para que revise cómodamente
+        setTimeout(() => saveResult(true), 120);
+      } else if (state.stream) {
         stopCamera(false);
       }
     };
