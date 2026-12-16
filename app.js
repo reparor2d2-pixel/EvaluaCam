@@ -594,7 +594,7 @@
   function initOmrWorker() {
     if (omrWorker || typeof Worker === 'undefined') return;
     try {
-      omrWorker = new Worker('./omr-worker.js?v=6.0.0');
+      omrWorker = new Worker('./omr-worker.js?v=6.0.1');
       omrWorker.onerror = () => { omrWorker = null; };
     } catch (_) {
       omrWorker = null;
@@ -1627,7 +1627,7 @@
     const availableH = bottom - top;
     const targetPitch = G.physicalPx(copies === 1 ? 14.0 : copies === 2 ? 11.0 : 7.4, copies, w);
     const rowH = Math.min(availableH / rows, targetPitch);
-    const startY = top + Math.max(0, (availableH - rowH * rows) * 0.16);
+    const startY = top + Math.max(0, (availableH - rowH * rows) * 0.14);
     const bubbleScale = Math.max(0.80, Math.min(1.35, (+state.settings.print?.bubble || 124) / 124));
 
     let html = '';

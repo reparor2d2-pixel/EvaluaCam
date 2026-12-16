@@ -644,7 +644,7 @@
     const targetPitch = G.physicalPx(copies === 1 ? 14.0 : copies === 2 ? 11.0 : 7.4, copies, w);
     const rowH = Math.min(availableH / rows, targetPitch);
     const blockH = rowH * rows;
-    const startY = top + Math.max(0, (availableH - blockH) * 0.16);
+    const startY = top + Math.max(0, (availableH - blockH) * 0.14);
 
     const answers = [];
     const scores = [];

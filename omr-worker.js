@@ -1,5 +1,5 @@
 // Web Worker para detección OMR en tiempo real sin congelar la cámara
-importScripts('./sheet-geometry.js?v=6.0.0', './omr-core.js?v=6.0.0');
+importScripts('./sheet-geometry.js?v=6.0.1', './omr-core.js?v=6.0.1');
 
 self.onmessage = (event) => {
   const { id, type, buffer, width, height, options } = event.data || {};

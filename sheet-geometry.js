@@ -11,8 +11,8 @@
     const n = Math.max(1, +total || 1);
     const c = Math.max(1, +copies || 1);
     let cols;
-    if (c >= 3) cols = n <= 20 ? 2 : n <= 36 ? 3 : 4;
-    else if (c === 2) cols = n <= 20 ? 2 : n <= 45 ? 3 : 4;
+    if (c >= 3) cols = n <= 24 ? 2 : n <= 66 ? 3 : 4;
+    else if (c === 2) cols = n <= 40 ? 2 : n <= 75 ? 3 : 4;
     else cols = n <= 12 ? 1 : n <= 40 ? 2 : n <= 60 ? 3 : 4;
     cols = Math.min(cols, n);
     return { cols, rows: Math.ceil(n / cols) };
@@ -63,12 +63,12 @@
       safeLeft: xmm(safeLeftMm),
       safeRight: 1 - xmm(safeRightMm),
       titleY: ymm(compact ? 9.0 : 10.0),
-      fieldTop: ymm(compact ? 18.5 : 21.0),
-      fieldHeight: ymm(compact ? 10.5 : 12.5),
-      instructionY: ymm(compact ? 34.5 : 40.5),
-      answerTop: ymm(compact ? 42.5 : 49.0),
-      answerBottom: 1 - ymm(compact ? 13.0 : 16.0),
-      footerY: 1 - ymm(6.8),
+      fieldTop: ymm(compact ? 17.5 : 20.5),
+      fieldHeight: ymm(compact ? 9.5 : 12.0),
+      instructionY: ymm(compact ? 33.8 : 39.5),
+      answerTop: ymm(compact ? 38.5 : 46.5),
+      answerBottom: 1 - ymm(compact ? 11.5 : 15.0),
+      footerY: 1 - ymm(6.4),
       timingX: xmm(3.8),
       timingTop: compact ? 0.555 : 0.575,
       timingStep: ymm(compact ? 4.45 : 5.35),
@@ -110,25 +110,45 @@
 
   function responseBubbleMetrics(copies, questions, cols, rowH, colW, w, options) {
     copies = Math.max(1, Math.min(4, +copies || 1));
-    const diameterMm = copies === 1 ? 7.0 : copies === 2 ? 6.6 : copies === 3 ? 5.9 : 5.7;
-    const gapMm = copies === 1 ? 2.0 : copies === 2 ? 1.8 : 1.45;
+    options = Math.max(2, +options || 4);
+    const compact = copies >= 3;
+    const diameterMm = copies === 1 ? 7.0 : copies === 2 ? 6.4 : copies === 3 ? 5.6 : 5.4;
+    const desiredGapMm = copies === 1 ? 2.0 : copies === 2 ? 1.7 : 1.3;
+    const minGapMm = compact ? 0.55 : 0.85;
+
     const desiredR = physicalPx(diameterMm / 2, copies, w);
-    const edgeGap = physicalPx(gapMm, copies, w);
-    const optionStart = Math.min(colW * 0.34, physicalPx(copies >= 3 ? 14.0 : 18.0, copies, w));
-    const maxR = Math.min(rowH * 0.37, (colW - optionStart) / (options * 2.10));
-    const radius = Math.max(5, Math.min(desiredR, maxR));
-    const desiredGap = radius * 2 + edgeGap;
-    const maxGap = options > 1 ? (colW - optionStart - radius * 1.15) / (options - 1) : 0;
-    const actualGap = options > 1
-      ? Math.max(radius * 2 + physicalPx(0.8, copies, w), Math.min(desiredGap, maxGap))
-      : 0;
-    const numberX = Math.max(physicalPx(5.0, copies, w), optionStart - physicalPx(copies >= 3 ? 4.2 : 5.2, copies, w));
+    const desiredEdgeGap = physicalPx(desiredGapMm, copies, w);
+    const minEdgeGap = physicalPx(minGapMm, copies, w);
+
+    // Espacio reservado para el número de pregunta (hasta 3 dígitos) y margen derecho de columna
+    const digits = questions >= 100 ? 3 : 2;
+    const leftPad = Math.min(colW * 0.04, physicalPx(compact ? 1.0 : 1.6, copies, w));
+    const rightPad = Math.max(physicalPx(compact ? 1.4 : 2.0, copies, w), colW * 0.045);
+    const numSpace = Math.min(colW * (digits === 3 ? 0.27 : 0.23), physicalPx(compact ? (digits === 3 ? 5.4 : 4.6) : (digits === 3 ? 8.0 : 6.8), copies, w));
+    const numToBubbleGap = Math.max(physicalPx(compact ? 1.0 : 1.6, copies, w), colW * 0.035);
+
+    const numberX = leftPad + numSpace;
+    const bubbleZoneLeft = numberX + numToBubbleGap;
+    const bubbleZoneWidth = Math.max(10, colW - rightPad - bubbleZoneLeft);
+
+    // Radio máximo garantizado sin superposición horizontal ni vertical
+    const maxRVert = rowH * 0.38;
+    const maxRHoriz = (bubbleZoneWidth - (options - 1) * minEdgeGap) / (2 * options);
+    const radius = Math.max(3.5, Math.min(desiredR, maxRVert, maxRHoriz));
+
+    const optionStart = bubbleZoneLeft + radius;
+    const availableCenterSpan = Math.max(0, (colW - rightPad - radius) - optionStart);
+    const desiredStep = radius * 2 + desiredEdgeGap;
+    const maxStep = options > 1 ? availableCenterSpan / (options - 1) : 0;
+    const actualGap = options > 1 ? Math.min(desiredStep, maxStep) : 0;
+
     return {
       numberOffset: numberX / colW,
       optionStartRatio: optionStart / colW,
       optionBand: actualGap * (options - 1),
       optionGap: actualGap,
-      radius
+      radius,
+      maxSafeRadius: Math.max(3.5, Math.min(maxRVert, maxRHoriz))
     };
   }
 
@@ -268,15 +288,22 @@
 
     ctx.strokeStyle = 'rgb(125,125,125)';
     ctx.lineWidth = Math.max(1, physicalPx(0.18, copies, w));
+    const sepY = fy + boxH + physicalPx(copies >= 3 ? 2.6 : 3.6, copies, w);
     ctx.beginPath();
-    ctx.moveTo(left, fy + boxH + physicalPx(4.0, copies, w));
-    ctx.lineTo(right, fy + boxH + physicalPx(4.0, copies, w));
+    ctx.moveTo(left, sepY);
+    ctx.lineTo(right, sepY);
     ctx.stroke();
 
     ctx.fillStyle = dark;
     ctx.textAlign = 'center';
-    ctx.font = `600 ${Math.max(9, physicalPx(copies >= 3 ? 2.45 : 2.8, copies, w))}px Arial`;
-    ctx.fillText('Marque solo una alternativa por pregunta. Rellene completamente el círculo.', (left + right) / 2, h * g.instructionY);
+    const instrText = 'Marque solo una alternativa por pregunta. Rellene completamente el círculo.';
+    let instrFont = Math.max(8, physicalPx(copies >= 3 ? 2.25 : 2.65, copies, w));
+    ctx.font = `600 ${instrFont}px Arial`;
+    while (instrFont > 6.5 && ctx.measureText(instrText).width > usable * 0.98) {
+      instrFont -= 0.4;
+      ctx.font = `600 ${instrFont}px Arial`;
+    }
+    ctx.fillText(instrText, (left + right) / 2, h * g.instructionY);
 
     const grid = answerGridForQuestions(e.questions, copies);
     const cols = grid.cols;
@@ -288,7 +315,7 @@
     const targetPitch = physicalPx(copies === 1 ? 14.0 : copies === 2 ? 11.0 : 7.4, copies, w);
     const rowH = Math.min(availableH / rows, targetPitch);
     const blockH = rowH * rows;
-    const startY = top + Math.max(0, (availableH - blockH) * 0.16);
+    const startY = top + Math.max(0, (availableH - blockH) * 0.14);
 
     for (let c = 1; c < cols; c++) {
       const dx = left + c * colW;
@@ -300,30 +327,34 @@
       ctx.stroke();
     }
 
+    const bm = responseBubbleMetrics(copies, e.questions, cols, rowH, colW, w, e.options);
+    const maxNumFont = Math.min(physicalPx(copies >= 3 ? 3.1 : 3.6, copies, w), rowH * 0.56);
+    const numFont = Math.max(7.5, maxNumFont);
+    const visualR = Math.min(bm.maxSafeRadius, bm.radius * (v.size / 124));
+
     for (let q = 0; q < e.questions; q++) {
       const col = Math.floor(q / rows);
       const row = q % rows;
       const baseX = left + col * colW;
       const cy = startY + row * rowH + rowH * 0.50;
-      const bm = responseBubbleMetrics(copies, e.questions, cols, rowH, colW, w, e.options);
       ctx.fillStyle = dark;
-      ctx.font = `700 ${Math.max(10, physicalPx(copies >= 3 ? 3.3 : 3.8, copies, w))}px Arial`;
+      ctx.font = `700 ${numFont}px Arial`;
       ctx.textAlign = 'right';
-      ctx.fillText(String(q + 1), baseX + colW * bm.numberOffset, cy + physicalPx(1.35, copies, w));
+      ctx.fillText(String(q + 1), baseX + colW * bm.numberOffset, cy + numFont * 0.35);
 
       const optionStart = baseX + colW * bm.optionStartRatio;
       const optionGap = bm.optionGap;
-      const r = bm.radius * (v.size / 124);
+      const r = visualR;
       for (let o = 0; o < e.options; o++) {
         const cx = optionStart + o * optionGap;
         ctx.strokeStyle = 'rgb(120,120,120)';
-        ctx.lineWidth = Math.max(1.2, (physicalPx(0.34, copies, w) * v.stroke) / 145);
+        ctx.lineWidth = Math.max(1.0, (physicalPx(0.32, copies, w) * v.stroke) / 145);
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.stroke();
 
         ctx.fillStyle = 'rgb(80,80,80)';
-        ctx.font = `500 ${Math.max(8, r * 0.94 * (v.text / 140))}px Arial`;
+        ctx.font = `500 ${Math.max(6.5, r * 0.90 * Math.min(1.15, v.text / 140))}px Arial`;
         ctx.textAlign = 'center';
         ctx.fillText(LETTERS[o], cx, cy + r * 0.34);
       }
