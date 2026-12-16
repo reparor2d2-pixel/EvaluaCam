@@ -594,7 +594,7 @@
   function initOmrWorker() {
     if (omrWorker || typeof Worker === 'undefined') return;
     try {
-      omrWorker = new Worker('./omr-worker.js?v=6.0.1');
+      omrWorker = new Worker('./omr-worker.js?v=6.0.2');
       omrWorker.onerror = () => { omrWorker = null; };
     } catch (_) {
       omrWorker = null;

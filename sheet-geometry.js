@@ -52,7 +52,8 @@
     const compact = copies >= 3;
     const markerMm = copies === 1 ? 8.2 : copies === 2 ? 7.8 : 7.0;
     const safeLeftMm = compact ? 14.5 : 16.5;
-    const safeRightMm = compact ? 8.5 : 10.5;
+    // Margen derecho estrictamente libre del marcador lateral + su borde blanco (3.6 + markerMm + 2.0)
+    const safeRightMm = copies === 1 ? 15.2 : copies === 2 ? 14.8 : 14.0;
     return {
       markerX: xmm(3.6),
       markerTop: ymm(3.6),
@@ -67,7 +68,7 @@
       fieldHeight: ymm(compact ? 9.5 : 12.0),
       instructionY: ymm(compact ? 33.8 : 39.5),
       answerTop: ymm(compact ? 38.5 : 46.5),
-      answerBottom: 1 - ymm(compact ? 11.5 : 15.0),
+      answerBottom: 1 - ymm(compact ? 13.5 : 15.5),
       footerY: 1 - ymm(6.4),
       timingX: xmm(3.8),
       timingTop: compact ? 0.555 : 0.575,
