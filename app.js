@@ -594,7 +594,7 @@
   function initOmrWorker() {
     if (omrWorker || typeof Worker === 'undefined') return;
     try {
-      omrWorker = new Worker('./omr-worker.js?v=6.0.4');
+      omrWorker = new Worker('./omr-worker.js?v=6.0.6');
       omrWorker.onerror = () => { omrWorker = null; };
     } catch (_) {
       omrWorker = null;
@@ -977,16 +977,29 @@
     const y = Math.max(0, Math.round(h * (g.fieldTop - 0.035)));
     const cropW = Math.min(w - x, Math.round(w * (g.safeRight - g.safeLeft + 0.012) * 0.68));
     const cropH = Math.min(h - y, Math.round(h * (g.fieldHeight + 0.055)));
+    // Resolución compacta (360px) en escala de grises con alto contraste: ~5-8 KB y muy legible
+    const targetW = Math.min(360, Math.max(240, cropW));
+    const targetH = Math.max(56, Math.round((targetW * cropH) / Math.max(1, cropW)));
     const out = document.createElement('canvas');
-    out.width = Math.max(720, cropW);
-    out.height = Math.max(150, Math.round((out.width * cropH) / cropW));
-    const oc = out.getContext('2d');
+    out.width = targetW;
+    out.height = targetH;
+    const oc = out.getContext('2d', { willReadFrequently: true });
     oc.imageSmoothingEnabled = true;
     oc.imageSmoothingQuality = 'high';
     oc.fillStyle = '#fff';
-    oc.fillRect(0, 0, out.width, out.height);
-    oc.drawImage(rectifiedCanvas, x, y, cropW, cropH, 0, 0, out.width, out.height);
-    try { return out.toDataURL('image/jpeg', 0.78); } catch (_) { return ''; }
+    oc.fillRect(0, 0, targetW, targetH);
+    oc.drawImage(rectifiedCanvas, x, y, cropW, cropH, 0, 0, targetW, targetH);
+    try {
+      const img = oc.getImageData(0, 0, targetW, targetH);
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4) {
+        let gVal = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+        gVal = gVal > 195 ? 255 : Math.max(0, Math.round((gVal - 30) * 1.35));
+        d[i] = d[i + 1] = d[i + 2] = gVal;
+      }
+      oc.putImageData(img, 0, 0);
+      return out.toDataURL('image/jpeg', 0.58);
+    } catch (_) { return ''; }
   }
 
   function processImage(canvas, hint = null) {

@@ -1,16 +1,16 @@
-const CACHE = 'evaluacam-v6-0-4';
+const CACHE = 'evaluacam-v6-0-6';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=6.0.4',
-  './google-config.js?v=6.0.4',
-  './sheet-geometry.js?v=6.0.4',
-  './omr-core.js?v=6.0.4',
-  './omr-worker.js?v=6.0.4',
-  './auth.js?v=6.0.4',
-  './cloud-sync.js?v=6.0.4',
-  './result-images.js?v=6.0.4',
-  './app.js?v=6.0.4',
+  './styles.css?v=6.0.6',
+  './google-config.js?v=6.0.6',
+  './sheet-geometry.js?v=6.0.6',
+  './omr-core.js?v=6.0.6',
+  './omr-worker.js?v=6.0.6',
+  './auth.js?v=6.0.6',
+  './cloud-sync.js?v=6.0.6',
+  './result-images.js?v=6.0.6',
+  './app.js?v=6.0.6',
   './manifest.json',
   './icon.svg'
 ];
@@ -22,7 +22,7 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil(Promise.all([
-    caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))),
+    caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE && key !== 'evaluacam-name-thumbs-v1').map(key => caches.delete(key)))),
     self.clients.claim()
   ]));
 });
